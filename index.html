@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal Piket & Laporan Kegiatan Linmas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        linmas: {
+                            50: '#f0f7f4',
+                            100: '#dceee5',
+                            600: '#2d6a4f',
+                            700: '#1b4332',
+                            800: '#143326',
+                            900: '#0d2219',
+                            gold: '#d4af37',
+                            goldLight: '#f3d97c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Print Styles */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+            }
+            .print-full {
+                margin-left: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                break-inside: avoid;
+            }
+            .print-header {
+                display: block !important;
+                margin-bottom: 1.5rem;
+                border-bottom: 2px solid #1b4332;
+                padding-bottom: 0.75rem;
+            }
+        }
+        .print-header {
+            display: none;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 transform transition-all">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6"></p>
+            <div class="flex justify-end gap-2">
+                <button id="confirm-cancel-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Batal</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 text-sm font-semibold text-white bg-linmas-700 hover:bg-linmas-800 rounded-xl transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Layout Wrapper -->
+    <div class="min-h-screen flex flex-col md:flex-row">
+
+        <!-- Desktop Sidebar -->
+        <aside class="hidden md:flex md:flex-col md:w-64 lg:w-72 bg-linmas-900 text-white fixed inset-y-0 left-0 z-30 no-print shadow-xl">
+            <div class="p-6 border-b border-white/10 flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-linmas-gold/20 border border-linmas-gold/40 flex items-center justify-center text-linmas-gold shrink-0">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base leading-tight tracking-wide text-white">LINMAS</h1>
+                    <p class="text-xs text-emerald-200/80">Piket & Laporan Malam</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+                <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('jadwal')" data-nav="jadwal" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                    <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                    <span>Jadwal Piket</span>
+                </button>
+                <button onclick="switchTab('laporan')" data-nav="laporan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    <span>Laporan Kegiatan</span>
+                </button>
+                <button onclick="switchTab('anggota')" data-nav="anggota" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    <span>Data Anggota</span>
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-white/10">
+                <div class="bg-white/5 rounded-xl p-3.5 border border-white/10">
+                    <div class="flex items-center gap-2 text-linmas-gold text-xs font-semibold mb-1">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                        <span>JAM PIKET MALAM</span>
+                    </div>
+                    <p class="text-lg font-bold text-white tracking-wider">19.00 - 06.00</p>
+                    <p class="text-[11px] text-emerald-200/70 mt-0.5">2 Anggota per Shift Malam</p>
+                </div>
+                <button onclick="exportBackupJSON()" class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white text-xs font-semibold py-2.5 px-3 rounded-xl border border-white/10 transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-linmas-gold"></i>
+                    <span>Backup Data (.json)</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mobile Top Header -->
+        <header class="md:hidden bg-linmas-900 text-white px-4 py-3.5 sticky top-0 z-30 flex items-center justify-between shadow-md no-print">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-linmas-gold/20 border border-linmas-gold/40 flex items-center justify-center text-linmas-gold">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-sm leading-tight">LINMAS</h1>
+                    <p class="text-[11px] text-emerald-200/80">Piket Malam 19.00 - 06.00</p>
+                </div>
+            </div>
+            <span id="mobile-date-badge" class="text-[11px] font-medium bg-white/10 px-2.5 py-1 rounded-full text-emerald-100"></span>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 md:ml-64 lg:ml-72 pb-24 md:pb-8 print-full">
+            <div class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+
+                <!-- Print Only Header -->
+                <div class="print-header">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h1 class="text-2xl font-bold text-linmas-900 uppercase">Satuan Perlindungan Masyarakat (LINMAS)</h1>
+                            <p id="print-subtitle" class="text-sm text-slate-600 mt-1">Rekap Jadwal Piket & Laporan Kegiatan Malam (19.00 - 06.00 WIB)</p>
+                        </div>
+                        <div class="text-right text-xs text-slate-500">
+                            <p id="print-date"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TAB: DASHBOARD ==================== -->
+                <section id="tab-dashboard" class="tab-content space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Dashboard Operasional</h2>
+                            <p class="text-sm text-slate-500" id="current-full-date">Memuat tanggal...</p>
+                        </div>
+                        <div class="flex items-center gap-2 no-print">
+                            <button onclick="switchTab('laporan'); openLaporanForm();" class="inline-flex items-center gap-2 bg-linmas-700 hover:bg-linmas-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span>Buat Laporan</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Stat Cards -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm print-card">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Anggota</span>
+                                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-linmas-700 flex items-center justify-center">
+                                    <i data-lucide="users" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p class="text-2xl sm:text-3xl font-bold text-slate-900" id="stat-total-anggota">10</p>
+                            <p class="text-xs text-slate-500 mt-1">5 Regu / Pasangan</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm print-card">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Jam Piket</span>
+                                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="moon" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p class="text-lg sm:text-2xl font-bold text-slate-900">19.00-06.00</p>
+                            <p class="text-xs text-slate-500 mt-1">Shift Malam (WIB)</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm print-card col-span-2 lg:col-span-1">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Laporan</span>
+                                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p class="text-2xl sm:text-3xl font-bold text-slate-900" id="stat-total-laporan">0</p>
+                            <p class="text-xs text-slate-500 mt-1" id="stat-laporan-status">Semua tercatat rapi</p>
+                        </div>
+
+                        <div class="bg-linmas-900 text-white rounded-2xl p-4 sm:p-5 shadow-md col-span-2 lg:col-span-1 relative overflow-hidden print-card">
+                            <div class="absolute -right-4 -bottom-4 opacity-10">
+                                <i data-lucide="shield" class="w-24 h-24"></i>
+                            </div>
+                            <div class="flex items-center justify-between mb-2 relative z-10">
+                                <span class="text-xs font-semibold text-linmas-gold uppercase tracking-wider">Status Sistem</span>
+                                <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            </div>
+                            <p class="text-lg font-bold relative z-10" id="stat-shift-status">Siaga Malam</p>
+                            <p class="text-xs text-emerald-200/80 mt-1 relative z-10" id="stat-shift-day">Malam Ini</p>
+                        </div>
+                    </div>
+
+                    <!-- Highlight: Piket Malam Ini -->
+                    <div class="bg-gradient-to-br from-linmas-800 to-linmas-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg print-card">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                            <div>
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-linmas-gold/20 border border-linmas-gold/40 text-linmas-gold text-xs font-semibold mb-2">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    <span>PIKET MALAM INI (19.00 - 06.00 WIB)</span>
+                                </div>
+                                <h3 class="text-lg sm:text-xl font-bold" id="tonight-shift-title">Regu Malam Ini</h3>
+                            </div>
+                            <button onclick="switchTab('jadwal')" class="self-start sm:self-center text-xs font-semibold bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-xl transition no-print">
+                                Lihat Jadwal Lengkap →
+                            </button>
+                        </div>
+
+                        <div id="tonight-officers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Filled by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Laporan Terbaru -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden print-card">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-900">Laporan Kegiatan Terbaru</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">3 catatan aktivitas terakhir</p>
+                            </div>
+                            <button onclick="switchTab('laporan')" class="text-xs font-semibold text-linmas-700 hover:text-linmas-800 no-print">
+                                Semua Laporan →
+                            </button>
+                        </div>
+                        <div id="dashboard-recent-reports" class="divide-y divide-slate-100">
+                            <!-- Filled by JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB: JADWAL PIKET ==================== -->
+                <section id="tab-jadwal" class="tab-content hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Jadwal Piket Malam</h2>
+                            <p class="text-sm text-slate-500">Rotasi adil 10 anggota (2 anggota per shift, 19.00 - 06.00 WIB)</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 no-print">
+                            <button onclick="regenerateSchedule()" class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-xl transition shadow-sm">
+                                <i data-lucide="shuffle" class="w-4 h-4 text-linmas-700"></i>
+                                <span>Acak Ulang</span>
+                            </button>
+                            <button onclick="printSection('Jadwal Piket Malam Bulanan')" class="inline-flex items-center gap-2 bg-linmas-700 hover:bg-linmas-800 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                <span>Cetak Jadwal</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Tampilan Bulan / Minggu -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+                        <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl w-fit">
+                            <button onclick="setScheduleView('week')" id="btn-view-week" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-linmas-800 shadow-sm">Mingguan (7 Hari)</button>
+                            <button onclick="setScheduleView('month')" id="btn-view-month" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Bulanan (30 Hari)</button>
+                        </div>
+                        <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                            <i data-lucide="info" class="w-4 h-4 text-linmas-600"></i>
+                            <span>Klik tombol <b>Tukar</b> pada jadwal untuk mengganti petugas.</span>
+                        </p>
+                    </div>
+
+                    <!-- Legend 5 Regu -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="regu-legend">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <!-- Schedule List / Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden print-card">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                                        <th class="py-3.5 px-4">Hari & Tanggal</th>
+                                        <th class="py-3.5 px-4">Regu</th>
+                                        <th class="py-3.5 px-4">Petugas Piket (19.00 - 06.00)</th>
+                                        <th class="py-3.5 px-4 text-center">Status</th>
+                                        <th class="py-3.5 px-4 text-right no-print">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="schedule-table-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Filled by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB: LAPORAN KEGIATAN ==================== -->
+                <section id="tab-laporan" class="tab-content hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Laporan Kegiatan Linmas</h2>
+                            <p class="text-sm text-slate-500">Catat patroli rutin, penjagaan pos, dan situasi keamanan malam</p>
+                        </div>
+                        <div class="flex items-center gap-2 no-print">
+                            <button onclick="printSection('Rekap Laporan Kegiatan Linmas')" class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-xl transition shadow-sm">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                <span>Cetak</span>
+                            </button>
+                            <button onclick="toggleLaporanForm()" id="btn-toggle-laporan" class="inline-flex items-center gap-2 bg-linmas-700 hover:bg-linmas-800 text-white text-sm font-semibold px-4 py-2 rounded-xl transition shadow-sm">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Tambah Laporan</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Form Input Laporan -->
+                    <div id="laporan-form-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-md p-5 sm:p-6 no-print">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="file-plus-2" class="w-5 h-5 text-linmas-700"></i>
+                                Formulir Laporan Kegiatan Malam
+                            </h3>
+                            <button onclick="toggleLaporanForm(false)" class="text-slate-400 hover:text-slate-600">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <form id="laporan-form" onsubmit="submitLaporan(event)" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal *</label>
+                                    <input type="date" id="lap-tanggal" required onchange="autoFillShiftByDate()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 focus:border-linmas-600 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Waktu / Jam *</label>
+                                    <input type="time" id="lap-waktu" required value="22:00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 focus:border-linmas-600 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kondisi / Status *</label>
+                                    <select id="lap-status" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 focus:border-linmas-600 outline-none bg-white">
+                                        <option value="Aman Terkendali">Aman Terkendali</option>
+                                        <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Petugas Piket (Pasangan) *</label>
+                                    <input type="text" id="lap-petugas" required placeholder="Otomatis terisi sesuai jadwal..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 focus:border-linmas-600 outline-none bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Kegiatan *</label>
+                                    <select id="lap-jenis" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 focus:border-linmas-600 outline-none bg-white">
+                                        <option value="Patroli Rutin">Patroli Rutin</option>
+                                        <option value="Penjagaan Pos">Penjagaan Pos</option>
+                                        <option value="Penanganan Kejadian">Penanganan Kejadian</option>
+                                        <option value="Tamu Wajib Lapor">Tamu Wajib Lapor</option>
+                                        <option value="Lainnya">Lainnya</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Deskripsi Kegiatan *</label>
+                                <textarea id="lap-deskripsi" required rows="3" placeholder="Contoh: Melakukan patroli keliling wilayah RT 01-05, memeriksa pintu gerbang utama dan lampu penerangan jalan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 focus:border-linmas-600 outline-none"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Tambahan (Opsional)</label>
+                                <input type="text" id="lap-catatan" placeholder="Contoh: Koordinasi dengan petugas keamanan setempat" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 focus:border-linmas-600 outline-none">
+                            </div>
+
+                            <!-- Area Upload Foto Dokumentasi (1-3 Foto) -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-xs font-semibold text-slate-700">Foto Dokumentasi (Maks. 3 Foto)</label>
+                                    <span id="lap-photo-count" class="text-[11px] font-semibold text-slate-500">0 / 3 foto</span>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2.5">
+                                    <label class="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-slate-300 hover:border-linmas-600 hover:bg-emerald-50/40 rounded-xl px-4 py-3.5 cursor-pointer transition text-sm font-medium text-slate-600">
+                                        <i data-lucide="image-plus" class="w-5 h-5 text-linmas-700"></i>
+                                        <span>Pilih dari Galeri / File</span>
+                                        <input type="file" id="lap-photo-input" accept="image/*" multiple class="hidden" onchange="handleReportPhotoUpload(event)">
+                                    </label>
+                                    <label class="flex items-center justify-center gap-2 border-2 border-dashed border-linmas-600/50 bg-emerald-50/40 hover:bg-emerald-50 rounded-xl px-4 py-3.5 cursor-pointer transition text-sm font-semibold text-linmas-800 sm:w-48">
+                                        <i data-lucide="camera" class="w-5 h-5 text-linmas-700"></i>
+                                        <span>Kamera HP</span>
+                                        <input type="file" id="lap-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleReportPhotoUpload(event)">
+                                    </label>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1.5">Foto otomatis dikompres (maks. 800px, JPEG 0.7) agar hemat ruang penyimpanan browser.</p>
+                                <!-- Preview Thumbnail -->
+                                <div id="lap-photo-preview" class="grid grid-cols-3 gap-3 mt-3 empty:hidden"></div>
+                            </div>
+
+                            <div class="flex justify-end gap-2 pt-2">
+                                <button type="button" onclick="toggleLaporanForm(false)" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                                <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-linmas-700 hover:bg-linmas-800 transition shadow-sm">Simpan Laporan</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3 no-print">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="filter-laporan-search" oninput="renderLaporanList()" placeholder="Cari petugas, jenis kegiatan, atau deskripsi..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-linmas-600 focus:border-linmas-600 outline-none">
+                        </div>
+                        <select id="filter-laporan-status" onchange="renderLaporanList()" class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm bg-white focus:ring-2 focus:ring-linmas-600 outline-none">
+                            <option value="ALL">Semua Status</option>
+                            <option value="Aman Terkendali">Aman Terkendali</option>
+                            <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
+                        </select>
+                    </div>
+
+                    <!-- List Riwayat Laporan -->
+                    <div id="laporan-list-container" class="space-y-3">
+                        <!-- Filled by JS -->
+                    </div>
+                </section>
+
+                <!-- ==================== TAB: DATA ANGGOTA ==================== -->
+                <section id="tab-anggota" class="tab-content hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Data 10 Anggota Linmas</h2>
+                            <p class="text-sm text-slate-500">Edit nama, nomor HP, atau jabatan anggota. Perubahan otomatis tersimpan.</p>
+                        </div>
+                        <button onclick="resetDefaultMembers()" class="self-start sm:self-center inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm no-print">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            <span>Reset Default</span>
+                        </button>
+                    </div>
+
+                    <div id="members-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <!-- Panel Backup & Restore Data (JSON) -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 no-print">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-linmas-700 flex items-center justify-center shrink-0">
+                                    <i data-lucide="database" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900">Backup & Restore Data (JSON)</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Amankan seluruh data anggota, foto profil, jadwal piket, dan laporan beserta fotonya sebelum update atau pindah HP.</p>
+                                </div>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 shrink-0">
+                                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Penyimpanan Lokal</p>
+                                <p id="storage-usage-text" class="text-sm font-bold text-linmas-800">Menghitung...</p>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar Kapasitas localStorage -->
+                        <div class="mb-5">
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="storage-usage-bar" class="h-full bg-linmas-600 rounded-full transition-all duration-300" style="width: 2%;"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1.5">Perkiraan pemakaian dari batas umum browser (~5 MB). Disarankan rutin mengunduh file backup.</p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button onclick="exportBackupJSON()" class="flex-1 inline-flex items-center justify-center gap-2 bg-linmas-700 hover:bg-linmas-800 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-sm transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Export Backup (.json)</span>
+                            </button>
+                            <label class="flex-1 inline-flex items-center justify-center gap-2 bg-white border-2 border-dashed border-linmas-600/50 hover:border-linmas-700 hover:bg-emerald-50/50 text-linmas-800 text-sm font-semibold px-4 py-3 rounded-xl cursor-pointer transition">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>Import Restore (.json)</span>
+                                <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="handleImportBackupJSON(event)">
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_12px_rgba(0,0,0,0.05)] no-print">
+            <button onclick="switchTab('dashboard')" data-nav-mobile="dashboard" class="mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span>Dashboard</span>
+            </button>
+            <button onclick="switchTab('jadwal')" data-nav-mobile="jadwal" class="mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition">
+                <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                <span>Jadwal</span>
+            </button>
+            <button onclick="switchTab('laporan')" data-nav-mobile="laporan" class="mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition">
+                <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                <span>Laporan</span>
+            </button>
+            <button onclick="switchTab('anggota')" data-nav-mobile="anggota" class="mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition">
+                <i data-lucide="users" class="w-5 h-5"></i>
+                <span>Anggota</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- Modal Edit Anggota -->
+    <div id="edit-member-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Edit Data Anggota</h3>
+                <button onclick="closeEditMemberModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="edit-member-form" onsubmit="saveMemberEdit(event)" class="space-y-4">
+                <input type="hidden" id="edit-member-id">
+                <input type="hidden" id="edit-member-photo-data">
+                <!-- Upload Foto Profil Anggota -->
+                <div class="flex items-center gap-4 p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+                    <div id="edit-member-photo-preview" class="w-16 h-16 rounded-xl bg-linmas-900 text-linmas-gold font-bold text-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-200">
+                    </div>
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                        <p class="text-xs font-semibold text-slate-700">Foto Profil (Opsional)</p>
+                        <div class="flex flex-wrap gap-2">
+                            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-emerald-50 text-xs font-semibold text-linmas-800 cursor-pointer transition">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                <span>Pilih Foto</span>
+                                <input type="file" accept="image/*" class="hidden" onchange="handleMemberPhotoUpload(event)">
+                            </label>
+                            <button type="button" onclick="removeMemberPhoto()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-600 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="edit-member-name" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor HP / WhatsApp</label>
+                    <input type="tel" id="edit-member-phone" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-linmas-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jabatan / Peran</label>
+                    <select id="edit-member-role" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-linmas-600 outline-none">
+                        <option value="Danru (Komandan Regu)">Danru (Komandan Regu)</option>
+                        <option value="Anggota Linmas">Anggota Linmas</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditMemberModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-linmas-700 hover:bg-linmas-800 rounded-xl transition">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tukar Petugas Shift -->
+    <div id="swap-shift-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Tukar Petugas Piket</h3>
+                    <p id="swap-shift-date-label" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button onclick="closeSwapModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveShiftSwap(event)" class="space-y-4">
+                <input type="hidden" id="swap-date-key">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Petugas 1</label>
+                    <select id="swap-member-1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-linmas-600 outline-none"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Petugas 2</label>
+                    <select id="swap-member-2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-linmas-600 outline-none"></select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeSwapModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-linmas-700 hover:bg-linmas-800 rounded-xl transition">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Detail Laporan -->
+    <div id="detail-laporan-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-900">Detail Laporan Kegiatan</h3>
+                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="detail-laporan-content" class="space-y-3 text-sm"></div>
+            <div class="flex justify-end mt-6">
+                <button onclick="closeDetailModal()" class="px-5 py-2 text-sm font-semibold text-white bg-linmas-700 hover:bg-linmas-800 rounded-xl transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Lightbox Foto Fullscreen -->
+    <div id="lightbox-modal" class="fixed inset-0 z-[60] hidden flex-col items-center justify-center bg-black/90 backdrop-blur-sm p-4 no-print">
+        <div class="w-full max-w-4xl flex items-center justify-between text-white mb-3">
+            <span id="lightbox-counter" class="text-sm font-semibold bg-white/10 px-3 py-1 rounded-full">1 / 1</span>
+            <button onclick="closeLightbox()" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition" title="Tutup">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+        <div class="relative w-full max-w-4xl flex-1 flex items-center justify-center min-h-0">
+            <button id="lightbox-prev" onclick="navigateLightbox(-1)" class="absolute left-2 sm:left-4 p-2.5 rounded-full bg-black/50 hover:bg-black/80 text-white transition z-10" title="Sebelumnya">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            </button>
+            <img id="lightbox-img" src="" alt="Foto Dokumentasi" class="max-h-[75vh] max-w-full rounded-xl object-contain shadow-2xl border border-white/10">
+            <button id="lightbox-next" onclick="navigateLightbox(1)" class="absolute right-2 sm:right-4 p-2.5 rounded-full bg-black/50 hover:bg-black/80 text-white transition z-10" title="Berikutnya">
+                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            </button>
+        </div>
+        <p id="lightbox-caption" class="text-xs text-slate-300 mt-3 text-center max-w-2xl"></p>
+    </div>
+
+    <script>
+        // ==================== DATA & STATE ====================
+        const STORAGE_KEYS = {
+            MEMBERS: 'linmas_members_v1',
+            PAIRS: 'linmas_pairs_v1',
+            CUSTOM_SHIFTS: 'linmas_custom_shifts_v1',
+            REPORTS: 'linmas_reports_v1'
+        };
+
+        const DEFAULT_MEMBERS = [
+            { id: 1, name: 'Budi Santoso', phone: '0812-3456-7801', role: 'Danru (Komandan Regu)' },
+            { id: 2, name: 'Agus Salim', phone: '0812-3456-7802', role: 'Anggota Linmas' },
+            { id: 3, name: 'Dedi Kurniawan', phone: '0812-3456-7803', role: 'Danru (Komandan Regu)' },
+            { id: 4, name: 'Hendra Wijaya', phone: '0812-3456-7804', role: 'Anggota Linmas' },
+            { id: 5, name: 'Joko Susilo', phone: '0812-3456-7805', role: 'Danru (Komandan Regu)' },
+            { id: 6, name: 'M. Rizki', phone: '0812-3456-7806', role: 'Anggota Linmas' },
+            { id: 7, name: 'Rahmat Hidayat', phone: '0812-3456-7807', role: 'Danru (Komandan Regu)' },
+            { id: 8, name: 'Slamet Riyadi', phone: '0812-3456-7808', role: 'Anggota Linmas' },
+            { id: 9, name: 'Taufik Ismail', phone: '0812-3456-7809', role: 'Danru (Komandan Regu)' },
+            { id: 10, name: 'Wahyu Pratama', phone: '0812-3456-7810', role: 'Anggota Linmas' }
+        ];
+
+        const REGU_COLORS = [
+            { name: 'Regu A', bg: 'bg-emerald-100', text: 'text-emerald-800', border: 'border-emerald-200' },
+            { name: 'Regu B', bg: 'bg-blue-100', text: 'text-blue-800', border: 'border-blue-200' },
+            { name: 'Regu C', bg: 'bg-amber-100', text: 'text-amber-800', border: 'border-amber-200' },
+            { name: 'Regu D', bg: 'bg-purple-100', text: 'text-purple-800', border: 'border-purple-200' },
+            { name: 'Regu E', bg: 'bg-rose-100', text: 'text-rose-800', border: 'border-rose-200' }
+        ];
+
+        let state = {
+            members: [],
+            pairs: [], // Array of 5 pairs: [[id1, id2], ...]
+            customShifts: {}, // { 'YYYY-MM-DD': [id1, id2] }
+            reports: [],
+            scheduleView: 'week', // 'week' or 'month'
+            activeTab: 'dashboard',
+            pendingReportPhotos: [], // Temporary compressed base64 array (max 3)
+            lightboxPhotos: [],
+            lightboxIndex: 0,
+            lightboxCaption: ''
+        };
+
+        // ==================== IMAGE COMPRESSION (CANVAS) ====================
+        function compressImageFile(file, maxWidth = 800, quality = 0.7) {
+            return new Promise((resolve, reject) => {
+                if (!file || !file.type.startsWith('image/')) {
+                    reject(new Error('File bukan gambar yang valid.'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Gagal memuat gambar.'));
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        resolve(compressedDataUrl);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function getAvatarHtml(member, sizeClasses = 'w-12 h-12 rounded-full text-lg', bgClasses = 'bg-linmas-gold text-linmas-900') {
+            const initials = member.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+            if (member.photo) {
+                return `<img src="${member.photo}" alt="${member.name}" class="${sizeClasses} object-cover shrink-0 border border-white/20">`;
+            }
+            return `<div class="${sizeClasses} ${bgClasses} font-bold flex items-center justify-center shrink-0">${initials}</div>`;
+        }
+
+        // ==================== UTILITIES ====================
+        function getTodayKey() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateKey(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateIndo(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            return date.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-linmas-800 text-white' : (type === 'error' ? 'bg-red-600 text-white' : 'bg-amber-500 text-white');
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-[-10px] opacity-0 pointer-events-auto`;
+            const icon = type === 'success' ? 'check-circle-2' : (type === 'error' ? 'x-circle' : 'info');
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        let confirmCallback = null;
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        });
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (confirmCallback) confirmCallback();
+            confirmCallback = null;
+        });
+
+        function getMemberById(id) {
+            return state.members.find(m => m.id === id) || { id: id, name: 'Anggota Tidak Ditemukan', phone: '-', role: 'Anggota Linmas' };
+        }
+
+        function getShiftForDate(dateKey) {
+            // Check custom swap override first
+            if (state.customShifts[dateKey]) {
+                return {
+                    memberIds: state.customShifts[dateKey],
+                    reguIndex: -1,
+                    isCustom: true
+                };
+            }
+            // Calculate deterministic rotation index based on epoch days
+            const [y, m, d] = dateKey.split('-').map(Number);
+            const targetDate = new Date(y, m - 1, d);
+            const daysSinceEpoch = Math.floor(targetDate.getTime() / (1000 * 60 * 60 * 24));
+            const reguIndex = ((daysSinceEpoch % 5) + 5) % 5;
+            return {
+                memberIds: state.pairs[reguIndex] || [1, 2],
+                reguIndex,
+                isCustom: false
+            };
+        }
+
+        // ==================== STORAGE ====================
+        function loadData() {
+            const savedMembers = localStorage.getItem(STORAGE_KEYS.MEMBERS);
+            state.members = savedMembers ? JSON.parse(savedMembers) : JSON.parse(JSON.stringify(DEFAULT_MEMBERS));
+
+            const savedPairs = localStorage.getItem(STORAGE_KEYS.PAIRS);
+            state.pairs = savedPairs ? JSON.parse(savedPairs) : [
+                [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]
+            ];
+
+            const savedCustom = localStorage.getItem(STORAGE_KEYS.CUSTOM_SHIFTS);
+            state.customShifts = savedCustom ? JSON.parse(savedCustom) : {};
+
+            const savedReports = localStorage.getItem(STORAGE_KEYS.REPORTS);
+            if (savedReports) {
+                state.reports = JSON.parse(savedReports);
+            } else {
+                const todayKey = getTodayKey();
+                const shift = getShiftForDate(todayKey);
+                const officerNames = shift.memberIds.map(id => getMemberById(id).name).join(' & ');
+                state.reports = [
+                    {
+                        id: Date.now() - 86400000,
+                        date: todayKey,
+                        time: '21:30',
+                        officers: officerNames,
+                        type: 'Patroli Rutin',
+                        status: 'Aman Terkendali',
+                        description: 'Melakukan patroli rutin mengelilingi area pemukiman, pos kamling, dan memastikan lampu penerangan jalan menyala normal.',
+                        notes: 'Situasi lingkungan kondusif.'
+                    }
+                ];
+                saveData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(state.members));
+            localStorage.setItem(STORAGE_KEYS.PAIRS, JSON.stringify(state.pairs));
+            localStorage.setItem(STORAGE_KEYS.CUSTOM_SHIFTS, JSON.stringify(state.customShifts));
+            localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(state.reports));
+        }
+
+        // ==================== NAVIGATION ====================
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const activeSection = document.getElementById(`tab-${tabName}`);
+            if (activeSection) activeSection.classList.remove('hidden');
+
+            // Desktop nav styling
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === tabName) {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-linmas-gold/20 text-linmas-gold border border-linmas-gold/30 shadow-sm';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-emerald-100/80 hover:bg-white/10 hover:text-white';
+                }
+            });
+
+            // Mobile nav styling
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.navMobile === tabName) {
+                    btn.className = 'mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-bold transition text-linmas-700 bg-emerald-50';
+                } else {
+                    btn.className = 'mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition text-slate-500';
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+        }
+
+        // ==================== RENDERING ====================
+        function renderAll() {
+            const now = new Date();
+            const todayStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('current-full-date').textContent = todayStr;
+            document.getElementById('mobile-date-badge').textContent = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+            document.getElementById('print-date').textContent = `Dicetak: ${todayStr}`;
+
+            renderDashboard();
+            renderSchedule();
+            renderLaporanList();
+            renderMembers();
+            updateStorageUsageIndicator();
+            lucide.createIcons();
+        }
+
+        function renderDashboard() {
+            const todayKey = getTodayKey();
+            const tonightShift = getShiftForDate(todayKey);
+            const hour = new Date().getHours();
+
+            document.getElementById('stat-total-anggota').textContent = state.members.length;
+            document.getElementById('stat-total-laporan').textContent = state.reports.length;
+
+            const tindakLanjutCount = state.reports.filter(r => r.status === 'Perlu Tindak Lanjut').length;
+            document.getElementById('stat-laporan-status').textContent = tindakLanjutCount > 0 ? `${tindakLanjutCount} perlu tindak lanjut` : 'Semua aman terkendali';
+
+            const isNightShift = hour >= 19 || hour < 6;
+            document.getElementById('stat-shift-status').textContent = isNightShift ? 'Piket Berjalan' : 'Persiapan Piket';
+            document.getElementById('stat-shift-day').textContent = isNightShift ? '19.00 - 06.00 WIB Aktif' : 'Mulai pukul 19.00 WIB';
+
+            const reguTitle = tonightShift.isCustom ? 'Jadwal Khusus (Diubah)' : `${REGU_COLORS[tonightShift.reguIndex].name} • Malam Ini`;
+            document.getElementById('tonight-shift-title').textContent = reguTitle;
+
+            const officersGrid = document.getElementById('tonight-officers-grid');
+            officersGrid.innerHTML = tonightShift.memberIds.map((id, idx) => {
+                const m = getMemberById(id);
+                return `
+                    <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl p-4 flex items-center gap-3.5">
+                        ${getAvatarHtml(m, 'w-12 h-12 rounded-full text-lg', 'bg-linmas-gold text-linmas-900')}
+                        <div class="min-w-0">
+                            <p class="text-[11px] text-emerald-200/80 font-medium">Petugas ${idx + 1} • ${m.role}</p>
+                            <p class="text-base font-bold text-white truncate">${m.name}</p>
+                            <p class="text-xs text-linmas-goldLight flex items-center gap-1 mt-0.5">
+                                <i data-lucide="phone" class="w-3 h-3"></i> ${m.phone}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Recent reports
+            const recentContainer = document.getElementById('dashboard-recent-reports');
+            const recent = [...state.reports].sort((a, b) => b.id - a.id).slice(0, 3);
+            if (recent.length === 0) {
+                recentContainer.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Belum ada laporan kegiatan yang tercatat.</div>`;
+            } else {
+                recentContainer.innerHTML = recent.map(r => {
+                    const badgeClass = r.status === 'Aman Terkendali' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+                    return `
+                        <div class="p-4 sm:p-5 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <span class="text-xs font-bold text-linmas-800">${r.type}</span>
+                                    <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${badgeClass}">${r.status}</span>
+                                </div>
+                                <p class="text-sm text-slate-700 line-clamp-2">${r.description}</p>
+                                <p class="text-xs text-slate-400 mt-1.5">${formatDateIndo(r.date)} • ${r.time} WIB • Petugas: ${r.officers}</p>
+                            </div>
+                            <button onclick="openDetailModal(${r.id})" class="self-start sm:self-center text-xs font-semibold text-linmas-700 hover:underline shrink-0 no-print">Detail</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function setScheduleView(view) {
+            state.scheduleView = view;
+            const btnWeek = document.getElementById('btn-view-week');
+            const btnMonth = document.getElementById('btn-view-month');
+            if (view === 'week') {
+                btnWeek.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-linmas-800 shadow-sm';
+                btnMonth.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+            } else {
+                btnMonth.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-linmas-800 shadow-sm';
+                btnWeek.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+            }
+            renderSchedule();
+            lucide.createIcons();
+        }
+
+        function renderSchedule() {
+            // Render Regu Legend
+            const legend = document.getElementById('regu-legend');
+            legend.innerHTML = state.pairs.map((pair, idx) => {
+                const c = REGU_COLORS[idx];
+                const m1 = getMemberById(pair[0]);
+                const m2 = getMemberById(pair[1]);
+                return `
+                    <div class="bg-white border ${c.border} rounded-xl p-3 shadow-sm print-card">
+                        <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${c.bg} ${c.text} mb-1.5">${c.name}</span>
+                        <p class="text-xs font-semibold text-slate-800 truncate">${m1.name}</p>
+                        <p class="text-xs font-semibold text-slate-800 truncate">${m2.name}</p>
+                    </div>
+                `;
+            }).join('');
+
+            const tbody = document.getElementById('schedule-table-body');
+            const totalDays = state.scheduleView === 'week' ? 7 : 30;
+            const today = new Date();
+            const todayKey = getTodayKey();
+
+            let rowsHtml = '';
+            for (let i = 0; i < totalDays; i++) {
+                const d = new Date(today);
+                d.setDate(today.getDate() + i);
+                const dateKey = formatDateKey(d);
+                const isToday = dateKey === todayKey;
+                const shift = getShiftForDate(dateKey);
+                const m1 = getMemberById(shift.memberIds[0]);
+                const m2 = getMemberById(shift.memberIds[1]);
+
+                const reguBadge = shift.isCustom
+                    ? `<span class="inline-flex items-center text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800">Diubah</span>`
+                    : `<span class="inline-flex items-center text-[11px] font-bold px-2.5 py-0.5 rounded-full ${REGU_COLORS[shift.reguIndex].bg} ${REGU_COLORS[shift.reguIndex].text}">${REGU_COLORS[shift.reguIndex].name}</span>`;
+
+                const statusBadge = isToday
+                    ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-linmas-gold/25 text-amber-900 border border-linmas-gold/50"><span class="w-1.5 h-1.5 rounded-full bg-amber-600 animate-ping"></span> Malam Ini</span>`
+                    : `<span class="text-xs text-slate-400">Terjadwal</span>`;
+
+                rowsHtml += `
+                    <tr class="${isToday ? 'bg-emerald-50/70' : 'hover:bg-slate-50'} transition">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="font-semibold text-slate-900">${d.toLocaleDateString('id-ID', { weekday: 'long' })}</div>
+                            <div class="text-xs text-slate-500">${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">${reguBadge}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                                <span class="text-sm font-medium text-slate-800">${m1.name}</span>
+                                <span class="hidden sm:inline text-slate-300">•</span>
+                                <span class="text-sm font-medium text-slate-800">${m2.name}</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">${statusBadge}</td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap no-print">
+                            <button onclick="openSwapModal('${dateKey}')" class="inline-flex items-center gap-1 text-xs font-semibold text-linmas-700 hover:text-linmas-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition">
+                                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Tukar
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }
+            tbody.innerHTML = rowsHtml;
+        }
+
+        function regenerateSchedule() {
+            showConfirm(
+                'Acak Ulang Jadwal Piket',
+                'Sistem akan mengacak ulang pasangan 5 regu dari 10 anggota Linmas dan menghapus perubahan tukar shift manual. Lanjutkan?',
+                () => {
+                    const ids = state.members.map(m => m.id);
+                    for (let i = ids.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [ids[i], ids[j]] = [ids[j], ids[i]];
+                    }
+                    state.pairs = [
+                        [ids[0], ids[1]],
+                        [ids[2], ids[3]],
+                        [ids[4], ids[5]],
+                        [ids[6], ids[7]],
+                        [ids[8], ids[9]]
+                    ];
+                    state.customShifts = {};
+                    saveData();
+                    renderAll();
+                    showToast('Jadwal piket berhasil diacak ulang!');
+                }
+            );
+        }
+
+        function openSwapModal(dateKey) {
+            const shift = getShiftForDate(dateKey);
+            document.getElementById('swap-date-key').value = dateKey;
+            document.getElementById('swap-shift-date-label').textContent = formatDateIndo(dateKey);
+
+            const optionsHtml = state.members.map(m => `<option value="${m.id}">${m.name} (${m.role})</option>`).join('');
+            const sel1 = document.getElementById('swap-member-1');
+            const sel2 = document.getElementById('swap-member-2');
+            sel1.innerHTML = optionsHtml;
+            sel2.innerHTML = optionsHtml;
+            sel1.value = shift.memberIds[0];
+            sel2.value = shift.memberIds[1];
+
+            const modal = document.getElementById('swap-shift-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSwapModal() {
+            const modal = document.getElementById('swap-shift-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveShiftSwap(e) {
+            e.preventDefault();
+            const dateKey = document.getElementById('swap-date-key').value;
+            const id1 = Number(document.getElementById('swap-member-1').value);
+            const id2 = Number(document.getElementById('swap-member-2').value);
+
+            if (id1 === id2) {
+                showToast('Pilih 2 anggota yang berbeda untuk satu shift.', 'error');
+                return;
+            }
+            state.customShifts[dateKey] = [id1, id2];
+            saveData();
+            closeSwapModal();
+            renderAll();
+            showToast('Petugas piket berhasil diperbarui!');
+        }
+
+        // ==================== LAPORAN KEGIATAN ====================
+        function openLaporanForm() {
+            toggleLaporanForm(true);
+        }
+
+        function toggleLaporanForm(forceState) {
+            const card = document.getElementById('laporan-form-card');
+            const shouldShow = typeof forceState === 'boolean' ? forceState : card.classList.contains('hidden');
+            if (shouldShow) {
+                card.classList.remove('hidden');
+                const dateInput = document.getElementById('lap-tanggal');
+                if (!dateInput.value) dateInput.value = getTodayKey();
+                autoFillShiftByDate();
+                card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                card.classList.add('hidden');
+            }
+        }
+
+        function autoFillShiftByDate() {
+            const dateKey = document.getElementById('lap-tanggal').value || getTodayKey();
+            const shift = getShiftForDate(dateKey);
+            const names = shift.memberIds.map(id => getMemberById(id).name).join(' & ');
+            document.getElementById('lap-petugas').value = names;
+        }
+
+        async function handleReportPhotoUpload(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            const remaining = 3 - state.pendingReportPhotos.length;
+            if (remaining <= 0) {
+                showToast('Maksimal 3 foto per laporan.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const toProcess = files.slice(0, remaining);
+            if (files.length > remaining) {
+                showToast(`Hanya ${remaining} foto pertama yang ditambahkan (maks. 3 foto).`, 'info');
+            }
+
+            for (const file of toProcess) {
+                try {
+                    const compressed = await compressImageFile(file, 800, 0.7);
+                    state.pendingReportPhotos.push(compressed);
+                } catch (err) {
+                    showToast(err.message || 'Gagal memproses foto.', 'error');
+                }
+            }
+            event.target.value = '';
+            renderPendingReportPhotos();
+        }
+
+        function removePendingReportPhoto(index) {
+            state.pendingReportPhotos.splice(index, 1);
+            renderPendingReportPhotos();
+        }
+
+        function renderPendingReportPhotos() {
+            const preview = document.getElementById('lap-photo-preview');
+            const counter = document.getElementById('lap-photo-count');
+            counter.textContent = `${state.pendingReportPhotos.length} / 3 foto`;
+            preview.innerHTML = state.pendingReportPhotos.map((src, idx) => `
+                <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video">
+                    <img src="${src}" alt="Preview ${idx + 1}" class="w-full h-full object-cover">
+                    <button type="button" onclick="removePendingReportPhoto(${idx})" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-red-600/90 hover:bg-red-700 text-white flex items-center justify-center shadow-md transition" title="Hapus Foto">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function submitLaporan(e) {
+            e.preventDefault();
+            const newReport = {
+                id: Date.now(),
+                date: document.getElementById('lap-tanggal').value,
+                time: document.getElementById('lap-waktu').value,
+                status: document.getElementById('lap-status').value,
+                officers: document.getElementById('lap-petugas').value.trim(),
+                type: document.getElementById('lap-jenis').value,
+                description: document.getElementById('lap-deskripsi').value.trim(),
+                notes: document.getElementById('lap-catatan').value.trim(),
+                photos: [...state.pendingReportPhotos]
+            };
+            state.reports.unshift(newReport);
+            try {
+                saveData();
+            } catch (err) {
+                state.reports.shift();
+                showToast('Penyimpanan penuh! Hapus beberapa laporan lama atau kurangi foto.', 'error');
+                return;
+            }
+            state.pendingReportPhotos = [];
+            renderPendingReportPhotos();
+            document.getElementById('laporan-form').reset();
+            toggleLaporanForm(false);
+            renderAll();
+            showToast('Laporan kegiatan berhasil disimpan!');
+        }
+
+        function renderLaporanList() {
+            const container = document.getElementById('laporan-list-container');
+            const query = (document.getElementById('filter-laporan-search').value || '').toLowerCase();
+            const statusFilter = document.getElementById('filter-laporan-status').value;
+
+            const filtered = state.reports.filter(r => {
+                const matchStatus = statusFilter === 'ALL' || r.status === statusFilter;
+                const matchQuery = !query ||
+                    r.officers.toLowerCase().includes(query) ||
+                    r.type.toLowerCase().includes(query) ||
+                    r.description.toLowerCase().includes(query);
+                return matchStatus && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <i data-lucide="clipboard-x" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
+                        <p class="text-sm font-semibold text-slate-700">Tidak ada laporan ditemukan</p>
+                        <p class="text-xs text-slate-400 mt-1">Silakan tambah laporan kegiatan baru atau ubah kata kunci pencarian.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(r => {
+                const badgeClass = r.status === 'Aman Terkendali'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-100 text-amber-800 border-amber-200';
+                const photosHtml = (r.photos && r.photos.length > 0)
+                    ? `<div class="flex flex-wrap gap-2 mt-3">
+                        ${r.photos.map((src, idx) => `
+                            <button type="button" onclick="openLightboxByReport(${r.id}, ${idx})" class="relative rounded-xl overflow-hidden border border-slate-200 w-20 h-16 sm:w-24 sm:h-20 hover:opacity-90 transition shrink-0 group print:w-28 print:h-20">
+                                <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
+                                <span class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition flex items-center justify-center no-print">
+                                    <i data-lucide="zoom-in" class="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition"></i>
+                                </span>
+                            </button>
+                        `).join('')}
+                       </div>`
+                    : '';
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 print-card">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div class="space-y-1.5 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-xs font-bold text-linmas-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg">${r.type}</span>
+                                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${badgeClass}">${r.status}</span>
+                                    <span class="text-xs text-slate-500">${formatDateIndo(r.date)} • ${r.time} WIB</span>
+                                </div>
+                                <p class="text-sm text-slate-800 leading-relaxed">${r.description}</p>
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 pt-1">
+                                    <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> <b>Petugas:</b> ${r.officers}</span>
+                                    ${r.notes ? `<span class="flex items-center gap-1"><i data-lucide="sticky-note" class="w-3.5 h-3.5"></i> <b>Catatan:</b> ${r.notes}</span>` : ''}
+                                </div>
+                                ${photosHtml}
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 no-print">
+                                <button onclick="openDetailModal(${r.id})" class="px-3 py-1.5 text-xs font-semibold text-linmas-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition">Detail</button>
+                                <button onclick="deleteLaporan(${r.id})" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="Hapus Laporan">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openDetailModal(id) {
+            const r = state.reports.find(item => item.id === id);
+            if (!r) return;
+            const detailPhotos = (r.photos && r.photos.length > 0)
+                ? `<div>
+                    <span class="text-xs font-semibold text-slate-500 block mb-1.5">Foto Dokumentasi (${r.photos.length})</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        ${r.photos.map((src, idx) => `
+                            <button type="button" onclick="openLightboxByReport(${r.id}, ${idx})" class="rounded-xl overflow-hidden border border-slate-200 aspect-video hover:opacity-90 transition">
+                                <img src="${src}" alt="Dokumentasi ${idx + 1}" class="w-full h-full object-cover">
+                            </button>
+                        `).join('')}
+                    </div>
+                   </div>`
+                : '';
+            const content = document.getElementById('detail-laporan-content');
+            content.innerHTML = `
+                <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                    <div><span class="text-[11px] text-slate-400 block">Tanggal</span><span class="font-semibold text-slate-800">${formatDateIndo(r.date)}</span></div>
+                    <div><span class="text-[11px] text-slate-400 block">Waktu</span><span class="font-semibold text-slate-800">${r.time} WIB</span></div>
+                    <div><span class="text-[11px] text-slate-400 block">Jenis Kegiatan</span><span class="font-semibold text-slate-800">${r.type}</span></div>
+                    <div><span class="text-[11px] text-slate-400 block">Kondisi / Status</span><span class="font-semibold ${r.status === 'Aman Terkendali' ? 'text-emerald-700' : 'text-amber-700'}">${r.status}</span></div>
+                </div>
+                <div>
+                    <span class="text-xs font-semibold text-slate-500">Petugas Piket</span>
+                    <p class="font-medium text-slate-900 mt-0.5">${r.officers}</p>
+                </div>
+                <div>
+                    <span class="text-xs font-semibold text-slate-500">Deskripsi Kegiatan</span>
+                    <p class="text-slate-700 mt-0.5 leading-relaxed">${r.description}</p>
+                </div>
+                ${r.notes ? `<div><span class="text-xs font-semibold text-slate-500">Catatan Tambahan</span><p class="text-slate-700 mt-0.5">${r.notes}</p></div>` : ''}
+                ${detailPhotos}
+            `;
+            const modal = document.getElementById('detail-laporan-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ==================== LIGHTBOX FULLSCREEN ====================
+        function openLightboxByReport(reportId, photoIndex = 0) {
+            const r = state.reports.find(item => item.id === reportId);
+            if (!r || !r.photos || r.photos.length === 0) return;
+            state.lightboxPhotos = r.photos;
+            state.lightboxIndex = photoIndex;
+            state.lightboxCaption = `${r.type} • ${formatDateIndo(r.date)} (${r.time} WIB) — ${r.officers}`;
+            updateLightboxView();
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function updateLightboxView() {
+            const total = state.lightboxPhotos.length;
+            if (total === 0) return;
+            document.getElementById('lightbox-img').src = state.lightboxPhotos[state.lightboxIndex];
+            document.getElementById('lightbox-counter').textContent = `${state.lightboxIndex + 1} / ${total}`;
+            document.getElementById('lightbox-caption').textContent = state.lightboxCaption;
+            document.getElementById('lightbox-prev').style.display = total > 1 ? 'flex' : 'none';
+            document.getElementById('lightbox-next').style.display = total > 1 ? 'flex' : 'none';
+        }
+
+        function navigateLightbox(direction) {
+            const total = state.lightboxPhotos.length;
+            if (total <= 1) return;
+            state.lightboxIndex = (state.lightboxIndex + direction + total) % total;
+            updateLightboxView();
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-laporan-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function deleteLaporan(id) {
+            showConfirm(
+                'Hapus Laporan',
+                'Apakah Anda yakin ingin menghapus laporan kegiatan ini?',
+                () => {
+                    state.reports = state.reports.filter(r => r.id !== id);
+                    saveData();
+                    renderAll();
+                    showToast('Laporan berhasil dihapus.');
+                }
+            );
+        }
+
+        // ==================== DATA ANGGOTA ====================
+        function renderMembers() {
+            const grid = document.getElementById('members-grid');
+            if (!grid) return;
+            grid.innerHTML = state.members.map(m => {
+                const isDanru = m.role.toLowerCase().includes('danru');
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center gap-4">
+                        ${getAvatarHtml(m, 'w-14 h-14 rounded-xl text-lg', 'bg-linmas-900 text-linmas-gold')}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-0.5">
+                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${isDanru ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-linmas-700'}">${m.role}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 truncate">${m.name}</h4>
+                            <p class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                                <i data-lucide="phone" class="w-3 h-3"></i> ${m.phone}
+                            </p>
+                        </div>
+                        <button onclick="openEditMemberModal(${m.id})" class="p-2 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-linmas-700 transition shrink-0 no-print" title="Edit Anggota">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateEditMemberPhotoPreview(photoData, name = '') {
+            const preview = document.getElementById('edit-member-photo-preview');
+            if (!preview) return;
+            if (photoData) {
+                preview.innerHTML = `<img src="${photoData}" alt="Preview" class="w-full h-full object-cover">`;
+            } else {
+                const initials = (name || 'L').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+                preview.innerHTML = initials;
+            }
+        }
+
+        function openEditMemberModal(id) {
+            const m = state.members.find(item => item.id === id);
+            if (!m) return;
+            document.getElementById('edit-member-id').value = m.id;
+            document.getElementById('edit-member-name').value = m.name;
+            document.getElementById('edit-member-phone').value = m.phone;
+            document.getElementById('edit-member-role').value = m.role;
+            document.getElementById('edit-member-photo-data').value = m.photo || '';
+            updateEditMemberPhotoPreview(m.photo || '', m.name);
+
+            const modal = document.getElementById('edit-member-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditMemberModal() {
+            const modal = document.getElementById('edit-member-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleMemberPhotoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                const compressed = await compressImageFile(file, 400, 0.75);
+                document.getElementById('edit-member-photo-data').value = compressed;
+                const name = document.getElementById('edit-member-name').value;
+                updateEditMemberPhotoPreview(compressed, name);
+            } catch (err) {
+                showToast(err.message || 'Gagal memproses foto profil.', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function removeMemberPhoto() {
+            document.getElementById('edit-member-photo-data').value = '';
+            const name = document.getElementById('edit-member-name').value;
+            updateEditMemberPhotoPreview('', name);
+        }
+
+        function saveMemberEdit(e) {
+            e.preventDefault();
+            const id = Number(document.getElementById('edit-member-id').value);
+            const idx = state.members.findIndex(m => m.id === id);
+            if (idx === -1) return;
+
+            const prevMember = { ...state.members[idx] };
+            state.members[idx] = {
+                ...state.members[idx],
+                name: document.getElementById('edit-member-name').value.trim(),
+                phone: document.getElementById('edit-member-phone').value.trim(),
+                role: document.getElementById('edit-member-role').value,
+                photo: document.getElementById('edit-member-photo-data').value || undefined
+            };
+
+            try {
+                saveData();
+            } catch (err) {
+                state.members[idx] = prevMember;
+                showToast('Penyimpanan penuh! Gagal menyimpan foto profil.', 'error');
+                return;
+            }
+
+            closeEditMemberModal();
+            renderAll();
+            showToast('Data anggota berhasil diperbarui!');
+        }
+
+        function resetDefaultMembers() {
+            showConfirm(
+                'Reset Data Anggota',
+                'Kembalikan daftar 10 anggota Linmas ke data default? Foto profil yang tersimpan juga akan dihapus.',
+                () => {
+                    state.members = JSON.parse(JSON.stringify(DEFAULT_MEMBERS));
+                    saveData();
+                    renderAll();
+                    showToast('Data anggota dikembalikan ke default.');
+                }
+            );
+        }
+
+        // ==================== BACKUP & RESTORE JSON ====================
+        function getStorageUsageBytes() {
+            let total = 0;
+            Object.values(STORAGE_KEYS).forEach(key => {
+                const value = localStorage.getItem(key) || '';
+                total += (key.length + value.length) * 2; // Estimasi UTF-16 byte
+            });
+            return total;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return `${bytes} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        function updateStorageUsageIndicator() {
+            const textEl = document.getElementById('storage-usage-text');
+            const barEl = document.getElementById('storage-usage-bar');
+            if (!textEl || !barEl) return;
+
+            const usedBytes = getStorageUsageBytes();
+            const maxBytes = 5 * 1024 * 1024; // ~5 MB batas umum localStorage
+            const pct = Math.min(100, Math.max(1, (usedBytes / maxBytes) * 100));
+
+            textEl.textContent = `${formatBytes(usedBytes)} / 5.00 MB (${pct.toFixed(1)}%)`;
+            barEl.style.width = `${pct}%`;
+
+            if (pct >= 80) {
+                barEl.className = 'h-full bg-red-500 rounded-full transition-all duration-300';
+                textEl.className = 'text-sm font-bold text-red-600';
+            } else if (pct >= 55) {
+                barEl.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
+                textEl.className = 'text-sm font-bold text-amber-600';
+            } else {
+                barEl.className = 'h-full bg-linmas-600 rounded-full transition-all duration-300';
+                textEl.className = 'text-sm font-bold text-linmas-800';
+            }
+        }
+
+        function exportBackupJSON() {
+            try {
+                const todayKey = getTodayKey();
+                const backupPayload = {
+                    app: 'Jadwal Piket & Laporan Kegiatan Linmas',
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    data: {
+                        members: state.members,
+                        pairs: state.pairs,
+                        customShifts: state.customShifts,
+                        reports: state.reports
+                    }
+                };
+
+                const jsonString = JSON.stringify(backupPayload, null, 2);
+                const blob = new Blob([jsonString], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `backup-linmas-${todayKey}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast(`Backup berhasil diunduh: backup-linmas-${todayKey}.json`);
+            } catch (err) {
+                showToast('Gagal membuat file backup JSON.', 'error');
+            }
+        }
+
+        function handleImportBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onerror = () => {
+                showToast('Gagal membaca file JSON yang dipilih.', 'error');
+                event.target.value = '';
+            };
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const payload = parsed && parsed.data ? parsed.data : parsed;
+
+                    // Validasi struktur data minimum
+                    if (!payload || !Array.isArray(payload.members) || !Array.isArray(payload.pairs) || !Array.isArray(payload.reports)) {
+                        throw new Error('Struktur file backup tidak valid.');
+                    }
+
+                    const memberCount = payload.members.length;
+                    const reportCount = payload.reports.length;
+                    const backupDateText = parsed.exportedAt
+                        ? new Date(parsed.exportedAt).toLocaleString('id-ID')
+                        : 'Tidak diketahui';
+
+                    showConfirm(
+                        'Pulihkan Data Backup',
+                        `File valid (Backup: ${backupDateText}). Berisi ${memberCount} anggota & ${reportCount} laporan. Data lokal saat ini akan diganti dengan data backup ini. Lanjutkan?`,
+                        () => {
+                            try {
+                                const prevState = {
+                                    members: state.members,
+                                    pairs: state.pairs,
+                                    customShifts: state.customShifts,
+                                    reports: state.reports
+                                };
+
+                                state.members = payload.members;
+                                state.pairs = payload.pairs;
+                                state.customShifts = payload.customShifts && typeof payload.customShifts === 'object' ? payload.customShifts : {};
+                                state.reports = payload.reports;
+
+                                try {
+                                    saveData();
+                                } catch (storageErr) {
+                                    // Kembalikan state lama jika localStorage penuh
+                                    state.members = prevState.members;
+                                    state.pairs = prevState.pairs;
+                                    state.customShifts = prevState.customShifts;
+                                    state.reports = prevState.reports;
+                                    showToast('Gagal memulihkan: kapasitas penyimpanan browser penuh!', 'error');
+                                    return;
+                                }
+
+                                renderAll();
+                                showToast(`Restore berhasil! ${memberCount} anggota & ${reportCount} laporan dipulihkan.`);
+                            } catch (applyErr) {
+                                showToast('Terjadi kesalahan saat menerapkan data backup.', 'error');
+                            }
+                        }
+                    );
+                } catch (parseErr) {
+                    showToast('File JSON tidak valid atau bukan file backup Linmas.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== PRINT ====================
+        function printSection(subtitle) {
+            document.getElementById('print-subtitle').textContent = subtitle + ' (19.00 - 06.00 WIB)';
+            window.print();
+        }
+
+        // ==================== INIT ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            switchTab('dashboard');
+        });
+    </script>
+</body>
+</html>
